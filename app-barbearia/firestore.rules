@@ -1,0 +1,373 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 140 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailDocId(email) {
+      return email is string &&
+             email.size() >= 5 &&
+             email.size() <= 200 &&
+             email.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'felipe.gios@hotmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email is string &&
+         exists(/databases/$(database)/documents/authorized_admins/$(request.auth.token.email.lower())))
+      );
+    }
+
+    function isValidTimestampStr(val) {
+      return val is string && val.size() >= 10 && val.size() <= 40;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+             data.keys().hasOnly(['uid', 'email', 'name', 'role', 'createdAt']) &&
+             data.uid is string && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() <= 200 &&
+             data.role == 'admin' &&
+             isValidTimestampStr(data.createdAt) &&
+             (!('name' in data) || (data.name is string && data.name.size() <= 120));
+    }
+
+    function isValidAuthorizedAdmin(data, emailDocId) {
+      return data.keys().hasAll(['email', 'name', 'addedByEmail', 'createdAt']) &&
+             data.keys().hasOnly(['email', 'name', 'addedByEmail', 'createdAt']) &&
+             data.email == emailDocId &&
+             isValidEmailDocId(data.email) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.addedByEmail is string && data.addedByEmail.size() <= 200 &&
+             isValidTimestampStr(data.createdAt);
+    }
+
+    function isValidServiceItem(data) {
+      return data.keys().hasAll(['id', 'name', 'category', 'isCombo', 'durationMinutes', 'priceCents', 'active', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['id', 'name', 'description', 'category', 'isCombo', 'comboServiceIds', 'durationMinutes', 'priceCents', 'active', 'archived', 'displayOrder', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+             data.category in ['cabelo', 'barba', 'sobrancelha', 'combo', 'outro'] &&
+             data.isCombo is bool &&
+             data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 480 &&
+             data.priceCents is int && data.priceCents >= 0 &&
+             data.active is bool &&
+             isValidTimestampStr(data.createdAt) &&
+             isValidTimestampStr(data.updatedAt) &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+             (!('archived' in data) || data.archived is bool) &&
+             (!('displayOrder' in data) || data.displayOrder is int) &&
+             (!('comboServiceIds' in data) || (data.comboServiceIds is list && data.comboServiceIds.size() <= 10));
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['id', 'name', 'sku', 'priceCents', 'costCents', 'stockQuantity', 'minStock', 'status', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['id', 'name', 'sku', 'description', 'imageUrl', 'priceCents', 'costCents', 'stockQuantity', 'minStock', 'status', 'hasSalesHistory', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.sku is string && data.sku.size() <= 64 &&
+             data.priceCents is int && data.priceCents >= 0 &&
+             data.costCents is int && data.costCents >= 0 &&
+             data.stockQuantity is int && data.stockQuantity >= 0 &&
+             data.minStock is int && data.minStock >= 0 &&
+             data.status in ['active', 'archived'] &&
+             isValidTimestampStr(data.createdAt) &&
+             isValidTimestampStr(data.updatedAt) &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+             (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+             (!('hasSalesHistory' in data) || data.hasSalesHistory is bool);
+    }
+
+    function isValidPublicBookingCreate(data, appointmentId) {
+      return data.keys().hasAll([
+               'id', 'customerId', 'customerName', 'customerPhoneNormalized', 'customerPhoneDisplay',
+               'serviceId', 'serviceName', 'servicePriceCents', 'serviceDurationMinutes',
+               'dateKey', 'startTime', 'endTime', 'startAtIso', 'endAtIso',
+               'status', 'source', 'paymentStatus', 'paymentMethod', 'amountPaidCents',
+               'notes', 'rejectionReason', 'expiresAtIso', 'cancelTokenHash', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'id', 'customerId', 'customerName', 'customerPhoneNormalized', 'customerPhoneDisplay',
+               'serviceId', 'serviceName', 'servicePriceCents', 'serviceDurationMinutes',
+               'dateKey', 'startTime', 'endTime', 'startAtIso', 'endAtIso',
+               'status', 'source', 'paymentStatus', 'paymentMethod', 'amountPaidCents',
+               'notes', 'rejectionReason', 'expiresAtIso', 'cancelTokenHash', 'createdAt', 'updatedAt'
+             ]) &&
+             data.id == appointmentId &&
+             data.customerId is string && data.customerId.size() >= 5 && data.customerId.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+             data.customerPhoneNormalized is string && data.customerPhoneNormalized.size() >= 10 && data.customerPhoneNormalized.size() <= 15 &&
+             data.customerPhoneDisplay is string && data.customerPhoneDisplay.size() >= 10 && data.customerPhoneDisplay.size() <= 32 &&
+             data.serviceId is string && isValidId(data.serviceId) &&
+             data.serviceName is string && data.serviceName.size() >= 2 && data.serviceName.size() <= 120 &&
+             data.servicePriceCents is int && data.servicePriceCents >= 0 &&
+             data.serviceDurationMinutes is int && data.serviceDurationMinutes >= 5 && data.serviceDurationMinutes <= 480 &&
+             data.dateKey is string && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.startTime is string && data.startTime.matches('^\\d{2}:\\d{2}$') &&
+             data.endTime is string && data.endTime.matches('^\\d{2}:\\d{2}$') &&
+             isValidTimestampStr(data.startAtIso) &&
+             isValidTimestampStr(data.endAtIso) &&
+             data.status == 'pending_approval' &&
+             data.source == 'public' &&
+             data.paymentStatus == 'pending' &&
+             data.paymentMethod == '' &&
+             data.amountPaidCents == 0 &&
+             data.notes is string && data.notes.size() <= 500 &&
+             data.rejectionReason == '' &&
+             (data.expiresAtIso == null || isValidTimestampStr(data.expiresAtIso)) &&
+             data.cancelTokenHash is string && data.cancelTokenHash.size() == 64 &&
+             isValidTimestampStr(data.createdAt) &&
+             isValidTimestampStr(data.updatedAt) &&
+             get(/databases/$(database)/documents/services/$(data.serviceId)).data.active == true &&
+             get(/databases/$(database)/documents/services/$(data.serviceId)).data.priceCents == data.servicePriceCents &&
+             get(/databases/$(database)/documents/services/$(data.serviceId)).data.durationMinutes == data.serviceDurationMinutes &&
+             existsAfter(/databases/$(database)/documents/busy_slots/$('appt_' + appointmentId)) &&
+             existsAfter(/databases/$(database)/documents/cancellation_tokens/$(data.cancelTokenHash));
+    }
+
+    function isValidPublicBusySlotCreate(data, slotId) {
+      return data.keys().hasAll(['id', 'kind', 'refId', 'dateKey', 'startTime', 'endTime', 'status', 'expiresAtIso']) &&
+             data.keys().hasOnly(['id', 'kind', 'refId', 'dateKey', 'startTime', 'endTime', 'status', 'expiresAtIso']) &&
+             data.id == slotId &&
+             data.kind == 'appointment' &&
+             isValidId(data.refId) &&
+             slotId == ('appt_' + data.refId) &&
+             data.dateKey is string && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.startTime is string && data.startTime.matches('^\\d{2}:\\d{2}$') &&
+             data.endTime is string && data.endTime.matches('^\\d{2}:\\d{2}$') &&
+             data.status == 'pending_approval' &&
+             (data.expiresAtIso == null || isValidTimestampStr(data.expiresAtIso)) &&
+             existsAfter(/databases/$(database)/documents/appointments/$(data.refId));
+    }
+
+    function isValidCancelTokenCreate(data, tokenHash) {
+      return data.keys().hasAll(['tokenHash', 'appointmentId', 'serviceName', 'dateKey', 'startTime', 'endTime', 'status', 'usedAt', 'createdAt']) &&
+             data.keys().hasOnly(['tokenHash', 'appointmentId', 'serviceName', 'dateKey', 'startTime', 'endTime', 'status', 'usedAt', 'createdAt']) &&
+             data.tokenHash == tokenHash &&
+             isValidId(data.appointmentId) &&
+             data.serviceName is string && data.serviceName.size() >= 2 && data.serviceName.size() <= 120 &&
+             data.dateKey is string && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.startTime is string && data.startTime.matches('^\\d{2}:\\d{2}$') &&
+             data.endTime is string && data.endTime.matches('^\\d{2}:\\d{2}$') &&
+             data.status == 'pending_approval' &&
+             data.usedAt == '' &&
+             isValidTimestampStr(data.createdAt) &&
+             existsAfter(/databases/$(database)/documents/appointments/$(data.appointmentId));
+    }
+
+    // Boot connection check doc (read-only ping)
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isAdmin() && isValidAdminUser(incoming()) && incoming().uid == uid;
+      allow update: if isValidId(uid) && isAdmin() && isValidAdminUser(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt;
+      allow delete: if false;
+    }
+
+    match /authorized_admins/{email} {
+      allow get: if isValidEmailDocId(email) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidEmailDocId(email) && isAdmin() && isValidAuthorizedAdmin(incoming(), email);
+      allow delete: if isValidEmailDocId(email) && isAdmin() && email != 'felipe.gios@hotmail.com';
+    }
+
+    // Public non-PII business configuration (single doc 'main' gettable publicly)
+    match /business_settings/{settingId} {
+      allow get: if isValidId(settingId) && (isAdmin() || settingId == 'main');
+      allow list: if isAdmin();
+      allow create, update: if isValidId(settingId) && isAdmin();
+      allow delete: if false;
+    }
+
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId) && (isAdmin() || resource.data.active == true);
+      allow list: if isAdmin() || resource.data.active == true;
+      allow create: if isValidId(serviceId) && isAdmin() && isValidServiceItem(incoming());
+      allow update: if isValidId(serviceId) && isAdmin() && isValidServiceItem(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(serviceId) && isAdmin();
+    }
+
+    match /business_hours/{dayOfWeek} {
+      allow get: if isValidId(dayOfWeek) && (isAdmin() || dayOfWeek.matches('^[0-6]$'));
+      allow list: if isAdmin() || (resource.data.dayOfWeek is int && resource.data.dayOfWeek >= 0 && resource.data.dayOfWeek <= 6);
+      allow create, update: if isValidId(dayOfWeek) && isAdmin();
+      allow delete: if false;
+    }
+
+    match /time_blocks/{blockId} {
+      allow get: if isValidId(blockId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(blockId) && isAdmin();
+    }
+
+    // Non-PII public slot projection
+    match /busy_slots/{slotId} {
+      allow get: if isValidId(slotId) && (isAdmin() || resource.data.dateKey is string);
+      allow list: if isAdmin() || resource.data.dateKey is string;
+      allow create: if isValidId(slotId) && (isAdmin() || isValidPublicBusySlotCreate(incoming(), slotId));
+      allow update: if isValidId(slotId) && (
+        isAdmin() ||
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancelledByTokenHash']) &&
+          incoming().status == 'cancelled' &&
+          incoming().cancelledByTokenHash is string &&
+          incoming().cancelledByTokenHash.size() == 64 &&
+          getAfter(/databases/$(database)/documents/cancellation_tokens/$(incoming().cancelledByTokenHash)).data.appointmentId == existing().refId &&
+          getAfter(/databases/$(database)/documents/cancellation_tokens/$(incoming().cancelledByTokenHash)).data.usedAt != ''
+        )
+      );
+      allow delete: if isValidId(slotId) && isAdmin();
+    }
+
+    // Strictly isolated customer PII
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(customerId) && isAdmin();
+      allow delete: if false;
+    }
+
+    // Appointments contain customer PII: NEVER readable by public
+    match /appointments/{appointmentId} {
+      allow get: if isValidId(appointmentId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(appointmentId) && (isAdmin() || isValidPublicBookingCreate(incoming(), appointmentId));
+      allow update: if isValidId(appointmentId) && (
+        isAdmin() ||
+        (
+          existing().status in ['pending_approval', 'confirmed', 'in_progress'] &&
+          incoming().status == 'cancelled' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancelledByTokenHash', 'updatedAt']) &&
+          incoming().cancelledByTokenHash == existing().cancelTokenHash &&
+          isValidTimestampStr(incoming().updatedAt) &&
+          getAfter(/databases/$(database)/documents/cancellation_tokens/$(incoming().cancelledByTokenHash)).data.appointmentId == appointmentId &&
+          getAfter(/databases/$(database)/documents/cancellation_tokens/$(incoming().cancelledByTokenHash)).data.usedAt != ''
+        )
+      );
+      allow delete: if false;
+    }
+
+    // Cryptographic 256-bit capability tokens (no PII stored, non-enumerable)
+    match /cancellation_tokens/{tokenHash} {
+      allow get: if isAdmin() || (isValidId(tokenHash) && tokenHash.size() == 64);
+      allow list: if false;
+      allow create: if isValidId(tokenHash) && tokenHash.size() == 64 && (isAdmin() || isValidCancelTokenCreate(incoming(), tokenHash));
+      allow update: if isValidId(tokenHash) && tokenHash.size() == 64 && (
+        isAdmin() ||
+        (
+          existing().usedAt == '' &&
+          existing().status in ['pending_approval', 'confirmed', 'in_progress'] &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['usedAt', 'status']) &&
+          isValidTimestampStr(incoming().usedAt) &&
+          incoming().status == 'cancelled'
+        )
+      );
+      allow delete: if false;
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(productId) && isAdmin() && isValidProduct(incoming());
+      allow update: if isValidId(productId) && isAdmin() && isValidProduct(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(productId) && isAdmin() && existing().hasSalesHistory != true;
+    }
+
+    // Non-PII public product showcase (excludes costCents and exact stock count)
+    match /public_products/{productId} {
+      allow get: if isValidId(productId) && (isAdmin() || resource.data.active == true);
+      allow list: if isAdmin() || resource.data.active == true;
+      allow create, update, delete: if isValidId(productId) && isAdmin();
+    }
+
+    match /stock_movements/{movementId} {
+      allow get: if isValidId(movementId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(movementId) && isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /sales/{saleId} {
+      allow get: if isValidId(saleId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(saleId) && isAdmin();
+      allow delete: if false;
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(paymentId) && isAdmin();
+      allow delete: if false;
+    }
+
+    match /expenses/{expenseId} {
+      allow get: if isValidId(expenseId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(expenseId) && isAdmin();
+      allow delete: if false;
+    }
+
+    match /financial_categories/{categoryId} {
+      allow get: if isValidId(categoryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    match /notification_settings/{settingId} {
+      allow get: if isValidId(settingId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(settingId) && isAdmin();
+      allow delete: if false;
+    }
+
+    match /notification_jobs/{jobId} {
+      allow get: if isValidId(jobId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(jobId) && isAdmin();
+      allow delete: if false;
+    }
+
+    match /notification_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin();
+      allow update, delete: if false;
+    }
+  }
+}

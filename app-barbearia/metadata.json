@@ -1,0 +1,6 @@
+{
+  "name": "Barbearia Studio — Gestão & Agendamentos",
+  "description": "Sistema completo de gestão para barbearia com agendamento online, agenda administrativa, clientes, produtos, estoque, vendas presenciais, financeiro e notificações.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

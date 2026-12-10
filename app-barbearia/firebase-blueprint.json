@@ -1,0 +1,464 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Administrador autorizado a gerenciar a barbearia.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "name": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "BusinessSettings": {
+      "title": "BusinessSettings",
+      "description": "Configurações comerciais, identidade, políticas de agendamento e cancelamento.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "businessName": { "type": "string", "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "address": { "type": "string", "maxLength": 240 },
+        "publicInfo": { "type": "string", "maxLength": 800 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "accentColor": { "type": "string", "maxLength": 20 },
+        "minLeadTimeMinutes": { "type": "integer" },
+        "maxAdvanceDays": { "type": "integer" },
+        "slotStepMinutes": { "type": "integer" },
+        "bufferMinutes": { "type": "integer" },
+        "approvalExpirationMinutes": { "type": "integer" },
+        "cancellationMinHours": { "type": "integer" },
+        "isConfigured": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "businessName", "updatedAt"]
+    },
+    "ServiceItem": {
+      "title": "ServiceItem",
+      "description": "Serviço individual ou combo oferecido pela barbearia.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "enum": ["cabelo", "barba", "sobrancelha", "combo", "outro"] },
+        "isCombo": { "type": "boolean" },
+        "durationMinutes": { "type": "integer" },
+        "priceCents": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "displayOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "name", "category", "isCombo", "durationMinutes", "priceCents", "active", "createdAt", "updatedAt"]
+    },
+    "BusinessHour": {
+      "title": "BusinessHour",
+      "description": "Expediente semanal da barbearia por dia da semana.",
+      "type": "object",
+      "properties": {
+        "dayOfWeek": { "type": "integer" },
+        "dayLabel": { "type": "string", "maxLength": 30 },
+        "isOpen": { "type": "boolean" },
+        "openTime": { "type": "string", "maxLength": 5 },
+        "closeTime": { "type": "string", "maxLength": 5 },
+        "breakStart": { "type": "string", "maxLength": 5 },
+        "breakEnd": { "type": "string", "maxLength": 5 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["dayOfWeek", "isOpen", "updatedAt"]
+    },
+    "TimeBlock": {
+      "title": "TimeBlock",
+      "description": "Bloqueios manuais de horário, folgas ou intervalos.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "dateKey": { "type": "string", "maxLength": 10 },
+        "startTime": { "type": "string", "maxLength": 5 },
+        "endTime": { "type": "string", "maxLength": 5 },
+        "reason": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "dateKey", "startTime", "endTime", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Cadastro de cliente gerado automaticamente pelos agendamentos.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phoneNormalized": { "type": "string", "minLength": 10, "maxLength": 20 },
+        "phoneDisplay": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "name", "phoneNormalized", "createdAt", "updatedAt"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Agendamento com snapshot de serviço, estado e dados de pagamento.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerPhoneNormalized": { "type": "string", "maxLength": 20 },
+        "serviceId": { "type": "string", "maxLength": 128 },
+        "serviceName": { "type": "string", "maxLength": 120 },
+        "servicePriceCents": { "type": "integer" },
+        "serviceDurationMinutes": { "type": "integer" },
+        "dateKey": { "type": "string", "maxLength": 10 },
+        "startTime": { "type": "string", "maxLength": 5 },
+        "endTime": { "type": "string", "maxLength": 5 },
+        "startAtIso": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "endAtIso": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "status": {
+          "type": "string",
+          "enum": ["pending_approval", "confirmed", "in_progress", "completed", "rejected", "cancelled", "no_show", "expired"]
+        },
+        "source": { "type": "string", "enum": ["public", "admin"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid", "refunded"] },
+        "paymentMethod": { "type": "string", "maxLength": 32 },
+        "amountPaidCents": { "type": "integer" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "rejectionReason": { "type": "string", "maxLength": 300 },
+        "expiresAtIso": { "type": "string", "maxLength": 40 },
+        "cancelTokenHash": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "customerId", "serviceId", "dateKey", "startTime", "endTime", "status", "paymentStatus", "createdAt", "updatedAt"]
+    },
+    "CancellationToken": {
+      "title": "CancellationToken",
+      "description": "Token criptográfico com hash para cancelamento individual pelo cliente.",
+      "type": "object",
+      "properties": {
+        "tokenHash": { "type": "string", "maxLength": 128 },
+        "appointmentId": { "type": "string", "maxLength": 128 },
+        "usedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["tokenHash", "appointmentId", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Produto do catálogo para venda presencial.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "sku": { "type": "string", "maxLength": 64 },
+        "description": { "type": "string", "maxLength": 500 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "priceCents": { "type": "integer" },
+        "costCents": { "type": "integer" },
+        "stockQuantity": { "type": "integer" },
+        "minStock": { "type": "integer" },
+        "status": { "type": "string", "enum": ["active", "archived"] },
+        "hasSalesHistory": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "name", "sku", "priceCents", "costCents", "stockQuantity", "minStock", "status", "createdAt", "updatedAt"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Registro imutável de movimentação de estoque.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 120 },
+        "type": { "type": "string", "enum": ["entry", "sale", "internal_consumption", "loss", "adjustment", "sale_refund"] },
+        "quantityDelta": { "type": "integer" },
+        "previousStock": { "type": "integer" },
+        "newStock": { "type": "integer" },
+        "reason": { "type": "string", "maxLength": 300 },
+        "saleId": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "productId", "type", "quantityDelta", "previousStock", "newStock", "reason", "createdAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Venda presencial de produtos.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "idempotencyKey": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "subtotalCents": { "type": "integer" },
+        "discountCents": { "type": "integer" },
+        "totalCents": { "type": "integer" },
+        "paymentMethod": { "type": "string", "enum": ["cash", "pix", "debit", "credit"] },
+        "status": { "type": "string", "enum": ["completed", "refunded", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "subtotalCents", "discountCents", "totalCents", "paymentMethod", "status", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Recebimento ou estorno efetivo de serviço ou venda.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "sourceType": { "type": "string", "enum": ["appointment", "sale"] },
+        "sourceId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "maxLength": 80 },
+        "amountCents": { "type": "integer" },
+        "paymentMethod": { "type": "string", "enum": ["cash", "pix", "debit", "credit"] },
+        "status": { "type": "string", "enum": ["paid", "refunded"] },
+        "paidAt": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "dateKey": { "type": "string", "maxLength": 10 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "sourceType", "sourceId", "amountCents", "paymentMethod", "status", "dateKey", "createdAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Despesa operacional ou de compra de mercadoria.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "description": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 80 },
+        "amountCents": { "type": "integer" },
+        "expenseDate": { "type": "string", "maxLength": 10 },
+        "dueDate": { "type": "string", "maxLength": 10 },
+        "paidAt": { "type": "string", "maxLength": 40 },
+        "paymentMethod": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["pending", "paid", "cancelled"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "receiptUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "description", "category", "amountCents", "expenseDate", "status", "createdAt", "updatedAt"]
+    },
+    "FinancialCategory": {
+      "title": "FinancialCategory",
+      "description": "Categoria configurável de receita ou despesa.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 80 },
+        "kind": { "type": "string", "enum": ["revenue", "expense"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "name", "kind", "active", "createdAt"]
+    },
+    "NotificationSettings": {
+      "title": "NotificationSettings",
+      "description": "Configuração de notificações WhatsApp e lembretes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "enabled": { "type": "boolean" },
+        "mode": { "type": "string", "enum": ["test", "production"] },
+        "barberPhone": { "type": "string", "maxLength": 32 },
+        "remindersEnabled": { "type": "boolean" },
+        "reminderLeadMinutes": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "enabled", "mode", "remindersEnabled", "updatedAt"]
+    },
+    "NotificationJob": {
+      "title": "NotificationJob",
+      "description": "Fila persistente de notificações programadas e reenvios.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "appointmentId": { "type": "string", "maxLength": 128 },
+        "event": { "type": "string", "maxLength": 64 },
+        "recipientRole": { "type": "string", "enum": ["barber", "client"] },
+        "recipientPhone": { "type": "string", "maxLength": 32 },
+        "templateName": { "type": "string", "maxLength": 80 },
+        "messageBody": { "type": "string", "maxLength": 1200 },
+        "scheduledForIso": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "attempts": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "sent", "simulated", "failed", "cancelled"] },
+        "lastError": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "event", "recipientRole", "recipientPhone", "templateName", "scheduledForIso", "attempts", "status", "createdAt", "updatedAt"]
+    },
+    "NotificationLog": {
+      "title": "NotificationLog",
+      "description": "Histórico de tentativas de entrega ou simulação de notificações.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "jobId": { "type": "string", "maxLength": 128 },
+        "event": { "type": "string", "maxLength": 64 },
+        "recipientPhone": { "type": "string", "maxLength": 32 },
+        "mode": { "type": "string", "enum": ["test", "production"] },
+        "outcome": { "type": "string", "enum": ["sent", "simulated", "failed", "cancelled"] },
+        "detail": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "jobId", "event", "mode", "outcome", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Registro imutável de auditoria para operações administrativas críticas.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "maxLength": 80 },
+        "entityType": { "type": "string", "maxLength": 64 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "action", "entityType", "entityId", "actorUid", "summary", "createdAt"]
+    },
+    "BusySlot": {
+      "title": "BusySlot",
+      "description": "Intervalo ocupado não identificável para cálculo público de disponibilidade sem exposição de PII.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 140 },
+        "kind": { "type": "string", "enum": ["appointment", "time_block"] },
+        "refId": { "type": "string", "maxLength": 128 },
+        "dateKey": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "startTime": { "type": "string", "pattern": "^\\d{2}:\\d{2}$", "maxLength": 5 },
+        "endTime": { "type": "string", "pattern": "^\\d{2}:\\d{2}$", "maxLength": 5 },
+        "status": { "type": "string", "maxLength": 32 },
+        "expiresAtIso": { "type": "string", "maxLength": 40 },
+        "cancelledByTokenHash": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "kind", "refId", "dateKey", "startTime", "endTime", "status"]
+    },
+    "PublicProduct": {
+      "title": "PublicProduct",
+      "description": "Vitrine pública de produtos sem custos internos nem saldo numérico exato.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "priceCents": { "type": "integer" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "inStock": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "name", "priceCents", "inStock", "active", "updatedAt"]
+    },
+    "AuthorizedAdmin": {
+      "title": "AuthorizedAdmin",
+      "description": "E-mail Google convidado e autorizado a acessar o painel administrativo.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 200 },
+        "name": { "type": "string", "maxLength": 120 },
+        "addedByEmail": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["email", "name", "addedByEmail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Administradores autorizados."
+    },
+    "/business_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BusinessSettings" },
+      "description": "Configurações globais da barbearia."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceItem" },
+      "description": "Catálogo de serviços e combos."
+    },
+    "/business_hours/{dayOfWeek}": {
+      "schema": { "$ref": "#/entities/BusinessHour" },
+      "description": "Expediente semanal."
+    },
+    "/time_blocks/{blockId}": {
+      "schema": { "$ref": "#/entities/TimeBlock" },
+      "description": "Bloqueios de horário."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Dados pessoais de clientes (restrito a administradores)."
+    },
+    "/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/Appointment" },
+      "description": "Agendamentos e estados (restrito a administradores)."
+    },
+    "/cancellation_tokens/{tokenHash}": {
+      "schema": { "$ref": "#/entities/CancellationToken" },
+      "description": "Tokens de cancelamento (acesso exclusivo do servidor)."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Catálogo de produtos e estoque."
+    },
+    "/stock_movements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovement" },
+      "description": "Movimentações de estoque."
+    },
+    "/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "Vendas presenciais."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Pagamentos efetivos e estornos."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Despesas operacionais."
+    },
+    "/financial_categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/FinancialCategory" },
+      "description": "Categorias financeiras."
+    },
+    "/notification_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/NotificationSettings" },
+      "description": "Configurações de notificações e WhatsApp."
+    },
+    "/notification_jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/NotificationJob" },
+      "description": "Fila persistente de notificações."
+    },
+    "/notification_logs/{logId}": {
+      "schema": { "$ref": "#/entities/NotificationLog" },
+      "description": "Logs de entrega/simulação."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Logs de auditoria administrativa."
+    },
+    "/busy_slots/{slotId}": {
+      "schema": { "$ref": "#/entities/BusySlot" },
+      "description": "Projeção de horários ocupados sem PII para cálculo de disponibilidade."
+    },
+    "/public_products/{productId}": {
+      "schema": { "$ref": "#/entities/PublicProduct" },
+      "description": "Vitrine pública de produtos sem exposição de custos."
+    },
+    "/authorized_admins/{email}": {
+      "schema": { "$ref": "#/entities/AuthorizedAdmin" },
+      "description": "Contas Google autorizadas pelo administrador principal."
+    }
+  }
+}
