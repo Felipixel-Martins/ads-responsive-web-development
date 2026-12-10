@@ -1,6 +1,6 @@
 ## Preview do Projeto
 
-![Gestão Barbearia](/images/preview-barbearia.png)
+![Gestão Barbearia](assets/images/preview-barbearia.png)
 # Coleta Seletiva Comunitária
 
 # Sistema de Gestão para Barbearia
