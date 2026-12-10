@@ -1,3 +1,8 @@
+## Preview do Projeto
+
+![Gestão Barbearia](/images/preview-barbearia.png)
+# Coleta Seletiva Comunitária
+
 # Sistema de Gestão para Barbearia
 
 Aplicação web full-stack (React + TypeScript + Express + Firebase Firestore / Authentication + PWA) desenvolvida para centralizar a operação diária de uma barbearia: página pública para solicitação de agendamentos sem conta e painel administrativo privado para o barbeiro.
