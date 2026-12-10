@@ -1,7 +1,8 @@
+# Coleta Seletiva Comunitária
+
 ## Preview do Projeto
 
 ![Coleta Seletiva](assets/images/preview-coleta.png)
-# Coleta Seletiva Comunitária
 
 Aplicativo móvel desenvolvido em **Flutter (Dart)** com o objetivo de facilitar a organização e o acompanhamento da coleta seletiva comunitária, oferecendo aos moradores informações sobre os cronogramas de coleta e um canal de comunicação para solicitar atendimentos extraordinários relacionados ao descarte de resíduos.
 
